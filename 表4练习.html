@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>表 4 · LR 分析过程练习</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f7;color:#19344a;font:15px/1.55 "Microsoft YaHei",sans-serif}
+main{max-width:1270px;margin:auto;padding:22px}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{margin-bottom:18px}
+small{color:#087369;font-weight:bold;letter-spacing:1px}
+h1,h2,p{margin:0}h1{font-size:26px}h2{font-size:17px}
+code{font: bold 21px Consolas,monospace;letter-spacing:2px;margin-left:12px}
+article{display:grid;grid-template-columns:36% 1fr;gap:18px;align-items:start}
+aside{position:sticky;top:10px}
+section{background:white;border:1px solid #dae3e9;border-radius:14px;padding:16px;box-shadow:0 4px 14px #14374c06}
+aside section+section{margin-top:12px}
+table{border-collapse:collapse;width:100%;text-align:center;margin-top:10px;table-layout:fixed}
+td,th{border:1px solid #dbe4e9;padding:4px 0}
+th{background:#edf2f6;font-size:14px}
+td{font:16px Consolas,monospace}
+#ref tr>*:nth-child(n+6),.goto{background:#e6f6f1;color:#096457}
+#ref tr:hover td{background:#fff2c8}
+#ref td:hover{outline:2px solid #cd8a24;outline-offset:-2px}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;font:16px Consolas,monospace}
+.rules span{background:#f3f6fa;padding:6px;border-radius:5px;white-space:nowrap}
+b{color:#637989;font-size:13px}
+button{font:inherit;border:1px solid #ccd9df;border-radius:7px;background:white;color:#25445b;padding:6px 12px;cursor:pointer}
+button:hover{filter:brightness(.94)}
+.primary{background:#087569;color:white;border-color:#087569}
+nav{font-size:14px}
+#sheet td{padding:2px}
+input,select{display:block;width:100%;min-width:0;background:transparent;border:0;border-radius:4px;height:30px;text-align:center;font:16px Consolas,"Microsoft YaHei",monospace;color:#183b59}
+select{font-size:14px}
+#sheet tr:focus-within{background:#f0faf8}
+input:focus,select:focus{outline:2px solid #078479;background:white}
+#sheet tr:focus-within th{background:#087569;color:white}
+.bad{background:#ffe3dc;color:#9b3626;box-shadow:inset 0 -2px #c33f24}
+.ok{background:#e6f6ee}
+p,footer{font-size:13px;color:#536c7f;margin-top:10px}
+#result{font-weight:bold;color:#8e4321}
+#progress{color:#087569}
+.scroll{overflow:auto}
+@media(max-width:960px){article{display:block}aside{position:static;display:grid;grid-template-columns:1fr 1.3fr;gap:10px;margin-bottom:12px}aside section+section{margin:0}.rules{grid-template-columns:1fr}}
+@media(max-width:700px){main{padding:10px}aside{display:block}aside section+section{margin-top:10px}.rules{grid-template-columns:1fr 1fr}section{padding:10px}#sheet{min-width:600px}h1{font-size:22px}}
+</style>
+<main>
+<header><div><small>编译原理　/　第 3 章　语法分析　·　期末样题 3（3）</small>
+<h1>LR 分析过程练习</h1></div><div>待分析的输入串<code>i+i*i#</code></div></header>
+<article>
+<aside>
+<section><h2>文法产生式</h2><div class="rules" id="rules"></div></section>
+<section><h2>表 3　SLR(1) 分析表</h2>
+<table id="ref"><thead><tr><th rowspan="2">状态</th><th colspan="4">ACTION</th><th colspan="3" class="goto">GOTO</th></tr>
+<tr><th>+</th><th>*</th><th>i</th><th>#</th><th class="goto">E</th><th class="goto">T</th><th class="goto">F</th></tr></thead><tbody></tbody></table>
+<p>鼠标移到表格上可以突出显示当前行。空白格表示没有对应的动作或转移。</p>
+</section></aside>
+<section>
+<nav><h2>表 4　分析过程</h2><span id="progress"></span>
+<div><button id="reset">重做</button> <button class="primary" id="check">批改答案</button></div></nav>
+<p>栈顶在右侧。产生式和说明可下拉选择，未使用产生式时留空。按 Tab 切换到下一格。</p>
+<div id="result" role="status"></div>
+<div class="scroll"><table id="sheet"><colgroup><col style="width:8%"><col style="width:18%"><col style="width:18%"><col style="width:22%"><col style="width:19%"><col style="width:15%"></colgroup>
+<thead><tr><th>序号</th><th>状态栈</th><th>符号栈</th><th>产生式</th><th>输入串</th><th>说明</th></tr></thead><tbody></tbody></table></div>
+<footer><span id="save"></span><span>批改只标出错漏，保留你的答案。</span></footer>
+</section>
+</article>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const grammar=["S' → E","E → E + T","E → T","T → T * F","T → F","F → i"];
+$("#rules").innerHTML=grammar.map((g,i)=>'<span><b>('+i+')</b> '+g+'</span>').join('');
+const data=['||S1||2|4|3','r5|r5||r5|||','S5|||acc|||','r4|r4||r4|||','r2|S6||r2|||','||S1|||7|3','||S1||||8','r1|S6||r1|||','r3|r3||r3|||'];
+data.forEach((s,i)=>{
+ const row=$("#ref tbody").insertRow();
+ row.innerHTML='<th>'+i+'</th>'+s.split('|').map(v=>'<td>'+v+'</td>').join('');
+});
+const key='lr-table4-v1', names=['状态栈','符号栈','产生式','输入串','说明'];
+const rows=Array.from({length:14},(_,i)=>{
+ const tr=$("#sheet tbody").insertRow();
+ tr.innerHTML='<th>'+(i+1)+'</th>';
+ return names.map((name,j)=>{
+ const opts=j===2?grammar:j===4?['移进','归约','接受']:null;
+ const el=document.createElement(opts?'select':'input');
+ if(opts) ['',...opts].forEach(v=>el.add(new Option(v,v)));
+ else {el.autocomplete='off';el.spellcheck=false;el.maxLength=32}
+ el.setAttribute('aria-label','第'+(i+1)+'行'+name);
+ tr.insertCell().append(el);
+ return el;
+ });
+});
+const fields=rows.flat(),clean=s=>s.normalize('NFKC').replace(/\s/g,'').replace(/[×＊]/g,'*');
+function update(){
+ const count=rows.filter(r=>[0,1,3,4].every(j=>clean(r[j].value))).length;
+ $("#progress").textContent='已填 '+count+' / 14 行';
+ $("#result").textContent='';
+ try{localStorage.setItem(key,JSON.stringify(fields.map(e=>e.value)));$("#save").textContent='已自动保存到当前浏览器'}
+ catch{$("#save").textContent='浏览器未允许本地保存，请勿刷新'}
+}
+try{const saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved))fields.forEach((e,i)=>e.value=saved[i]||'')}catch{}
+update();
+$("#sheet").oninput=e=>{e.target.className='';e.target.removeAttribute('aria-invalid');update()};
+$("#reset").onclick=()=>{
+ if(!confirm('确定清空全部 14 行，重新练习吗？'))return;
+ fields.forEach(e=>{e.value='';e.className='';e.removeAttribute('aria-invalid')});update();fields[0].focus();
+};
+function solution(){
+ let states='0',symbols='#',input='i+i*i#',answers=[];
+ for(let n=0;n<14;n++){
+ const lookup=x=>data[+states.at(-1)].split('|')['+*i#ETF'.indexOf(x)];
+ const action=lookup(input[0]),prod=action.startsWith('r')?grammar[+action.slice(1)]:'';
+ answers.push([states,symbols,prod,input,prod?'归约':action==='acc'?'接受':'移进']);
+ if(action==='acc')break;
+ if(prod){
+ const [left,right]=clean(prod).split('→');
+ states=states.slice(0,-right.length);
+ symbols=symbols.slice(0,-right.length)+left;
+ states+=lookup(left);
+ }else{states+=action.slice(1);symbols+=input[0];input=input.slice(1)}
+ }
+ return answers;
+}
+$("#check").onclick=()=>{
+ const ans=solution();let good=0,first='';
+ rows.forEach((r,i)=>{
+ const errors=[];
+ r.forEach((e,j)=>{
+ const ok=clean(e.value)===clean(ans[i][j]);
+ e.className=ok?'ok':'bad';e.setAttribute('aria-invalid',String(!ok));
+ if(!ok)errors.push(names[j]);
+ });
+ if(!errors.length)good++;
+ else if(!first)first='先检查第 '+(i+1)+' 行的'+errors.join('、')+'。';
+ });
+ $("#result").textContent=good===14?'14 行全部正确！你已完成整个 LR 分析过程。':'答对 '+good+' / 14 行。红色下划线标出错漏。'+first;
+ $("#result").style.color=good===14?'#087569':'#963d27';
+};
+</script>
+</html>
